@@ -14,7 +14,11 @@ A lightweight, modular MVC PHP framework with built-in services, lifecycle hooks
    ```bash
    cp .env.example .env
    ```
-2. Point your web server document root to this directory (or run `php -S localhost:8000` for local testing).
+2. Point your web server document root to this directory, or start PHP's built-in server:
+   ```bash
+   php -S localhost:8000 router.php
+   ```
+   Then open `http://localhost:8000/` (home) or `http://localhost:8000/docs/index` (documentation).
 
 ## Project Structure
 

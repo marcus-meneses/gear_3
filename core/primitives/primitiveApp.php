@@ -221,12 +221,12 @@ class App
 			exit;
 		}
 				
-		if ( !ctype_alnum( $this->controller ) ) {
+		if ( !preg_match( '/^[a-zA-Z0-9_]+$/', $this->controller ) ) {
 			$this->exceptionsService->raise( 'controllerNameInvalid' );
 			exit;
 		}
 			
-		if (!ctype_alnum( $this->action ) ) {
+		if ( !preg_match( '/^[a-zA-Z0-9_]+$/', $this->action ) ) {
 			$this->exceptionsService->raise( 'actionNameInvalid' );
 			exit;
 		}

@@ -1,2 +1,18 @@
-<?php
-echo 'docs - config';
+<section id="config-section" class="doc-section">
+    <h2 class="section-title">Configuração (.env)</h2>
+    <div class="section-block">
+        <p>O arquivo <code>application/config/config.php</code> carrega automaticamente as variáveis de ambiente definidas em <code>.env</code> (use <code>.env.example</code> como modelo).</p>
+        <div class="code-block">
+            <h6>Exemplo de .env</h6>
+            <pre><code class="language-bash">APP_NAME="Minha Aplicação"
+APP_TEMPLATE=pretty
+APP_DEFAULT_ROUTE=home/index
+APP_AUTHORIZATION=true
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USERNAME=gear_user
+DB_PASSWORD=secret
+DB_DATABASE=gear_dev</code></pre>
+        </div>
+    </div>
+</section>
