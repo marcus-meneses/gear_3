@@ -1,6 +1,6 @@
 {
     "name": "marcus/gear",
-    "description": "Lightweight modular MVC PHP framework with built-in services, hooks, and CLI scaffolding.",
+    "description": "Lightweight modular MVC PHP framework with built-in services and lifecycle hooks.",
     "type": "project",
     "require": {
         "php": ">=8.1",
