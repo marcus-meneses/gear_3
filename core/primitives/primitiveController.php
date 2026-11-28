@@ -103,9 +103,9 @@ class Controller
 	public function loadService( $serviceName )
 	{
 		$serviceClassName = ucfirst( $serviceName );
-	
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
-		if ( file_exists( $fileForInclusion ) ) {
+		$fileForInclusion = Service::resolveFile( $serviceName, false );
+
+		if ( $fileForInclusion !== null ) {
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $this->name.'.'.$serviceName, $this->App );
 		}

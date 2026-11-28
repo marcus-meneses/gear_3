@@ -16,7 +16,7 @@ class Model
 		$this->_name = $modelName;
 		$this->App = &$parentApp;
 		 
-		$this->loadService( 'dataAccess' );
+		$this->loadCoreService( 'dataAccess' );
 		$this->dataAccessService->setDbTable($table);
 		$this->afterConstruct();
 	}
@@ -48,12 +48,26 @@ class Model
 		echo "Model <b>" . $this->_name . "</b> Online <br/>";
 	}
 	
+	protected function loadCoreService( $serviceName )
+	{
+		$serviceClassName = ucfirst( $serviceName );
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
+		
+		if ( $fileForInclusion !== null ) {
+			include_once( $fileForInclusion );
+			$this->{$serviceName.'Service'} = $serviceClassName::create( $this->_name . '.' .$serviceName, $this->App );
+		}
+		else {
+			$this->App->exceptionsService->raise( 'serviceNotFound' );
+		}
+	}
+
 	protected function loadService( $serviceName )
 	{
 		$serviceClassName = ucfirst( $serviceName );
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
+		$fileForInclusion = Service::resolveFile( $serviceName, false );
 		
-		if ( file_exists( $fileForInclusion ) ) {
+		if ( $fileForInclusion !== null ) {
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $this->_name . '.' .$serviceName, $this->App );
 		}

@@ -4,9 +4,9 @@ class Authentication extends Service
 {
     protected function afterConstruct()
     {
-        $this->loadService('authorization');
-        $this->loadService('dataAccess');
-        $this->loadService('sessions');
+        $this->loadCoreService('authorization');
+        $this->loadCoreService('dataAccess');
+        $this->loadCoreService('sessions');
     }
 
     protected function afterDestruct()

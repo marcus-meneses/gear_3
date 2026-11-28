@@ -273,23 +273,18 @@ class App
 	{
 		$serviceName = 'exceptions';
 		$serviceClassName = ucfirst( $serviceName );
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
 	
-		if ( file_exists( $fileForInclusion ) ) {
+		if ( $fileForInclusion !== null ) {
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $serviceName, $this );
 		}
 		else {
-			//$this->primitiveException->raise( 'serviceNotFound' );
-			//cannot throw exception via our method
 			try {
 				throw new Exception("Exceptions Service not found", 1);
 			} catch(Exception $r) {
 				echo $r->getMessage();
 			}
-			
-			
-			
 		}
 	}
 
@@ -297,23 +292,18 @@ class App
 	{
 		$serviceName = 'hooks';
 		$serviceClassName = ucfirst( $serviceName );
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
 	
-		if ( file_exists( $fileForInclusion ) ) {
+		if ( $fileForInclusion !== null ) {
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $serviceName, $this );
 		}
 		else {
-			//$this->primitiveException->raise( 'serviceNotFound' );
-			//cannot throw exception via our method
 			try {
 				throw new Exception("Hooks Service not found", 1);
 			} catch(Exception $r) {
 				echo $r->getMessage();
 			}
-			
-			
-			
 		}
 	}
 
@@ -335,9 +325,9 @@ class App
 	{
 		$serviceName = 'log';
 		$serviceClassName = ucfirst( $serviceName );
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
 	
-		if ( file_exists( $fileForInclusion ) ) 
+		if ( $fileForInclusion !== null ) 
 		{
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $serviceName, $this );
@@ -353,9 +343,9 @@ class App
 	{
 		$serviceName = 'authorization';
 		$serviceClassName = ucfirst( $serviceName );
-		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
 		
-		if ( file_exists( $fileForInclusion ) ) {
+		if ( $fileForInclusion !== null ) {
 			include_once( $fileForInclusion );
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $serviceName, $this );
 		}

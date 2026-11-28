@@ -58,8 +58,8 @@ class DataAccess extends Service
         $serviceName = 'mysql';
         $serviceClassName = ucfirst($serviceName);
 
-        $fileForInclusion = SERVICES . $serviceName . '.php';
-        if (file_exists($fileForInclusion)) {
+        $fileForInclusion = Service::resolveFile($serviceName, true);
+        if ($fileForInclusion !== null) {
             include_once($fileForInclusion);
             $this->database = $serviceClassName::create($this->name . '.' . $serviceName, $this->App);
         } else {

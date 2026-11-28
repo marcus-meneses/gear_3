@@ -7,7 +7,7 @@ class Log extends Service
 
 	protected function afterConstruct()
 	{
-		$this->loadService('files');
+		$this->loadCoreService('files');
 	}
 
 

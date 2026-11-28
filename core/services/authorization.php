@@ -4,7 +4,7 @@ class Authorization extends Service
 {
 	protected function afterConstruct() 
 	{
-		$this->loadService( 'sessions' );
+		$this->loadCoreService( 'sessions' );
 	}
 
 

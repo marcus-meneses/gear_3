@@ -19,6 +19,7 @@ define( 'EXCEPTIONS', 	CORE . 'exceptions/' );
 define( 'LOGS', 	 	CORE . 'logs/' );
 define( 'PLUGINS', 	 	CORE . 'plugins/' );
 define( 'PRIMITIVES', 	CORE . 'primitives/' );
+define( 'CORE_SERVICES', CORE . 'services/' );
 
 
 define( 'APPLICATION', 	ABSOLUTE_PATH . 'application/' );
