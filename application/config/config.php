@@ -1,36 +1,59 @@
-<?php 
+<?php
 
-$config['appname']='MARCUS 1';
-$config['template']='pretty';
+/**
+ * Load key=value pairs from a local .env file if present.
+ */
+$envFile = ABSOLUTE_PATH . '.env';
+if (is_readable($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$envKey, $envVal] = explode('=', $line, 2);
+        $envKey = trim($envKey);
+        $envVal = trim($envVal, " \t\n\r\0\x0B\"'");
+        if ($envKey !== '' && getenv($envKey) === false) {
+            putenv("{$envKey}={$envVal}");
+            $_ENV[$envKey] = $envVal;
+        }
+    }
+}
 
-//cryptography config
-$config['cryptokey']='EMJEBZCGME647NY4ATOAZXRKD957KXF0HK2LKHIWBIYMU2SJCJ7TSPKS3NH1ARUY';
+$env = static function (string $key, mixed $default = null): mixed {
+    $value = getenv($key);
+    return $value !== false ? $value : $default;
+};
 
-//visual debug config
-$config['visual_debug']=false; 
+$config['appname']  = $env('APP_NAME', 'Gear App');
+$config['template'] = $env('APP_TEMPLATE', 'pretty');
 
-//benchmark config
-$config['benchmarkMethod']='silent';
+// Cryptography config (set APP_CRYPTO_KEY in .env)
+$config['cryptokey'] = $env('APP_CRYPTO_KEY', '');
 
-//authorization & authentication config
-$config['authorization']=true;
-$config['authorizationHandle']='exception';
-$config['defaultRoute']='home/index';
+// Visual debug config
+$config['visual_debug'] = filter_var($env('APP_VISUAL_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
 
-//exceptions config
-$config['exceptionNotify']=true;
-$config['exceptionNotifyMethod']='trace';
+// Benchmark config (none, silent, echo, alert)
+$config['benchmarkMethod'] = $env('APP_BENCHMARK_METHOD', 'silent');
 
+// Authorization & authentication config
+$config['authorization']       = filter_var($env('APP_AUTHORIZATION', 'true'), FILTER_VALIDATE_BOOLEAN);
+$config['authorizationHandle'] = $env('APP_AUTHORIZATION_HANDLE', 'exception');
+$config['defaultRoute']        = $env('APP_DEFAULT_ROUTE', 'home/index');
 
-//logs config
-$config['logActive']=false;
-$config['logMode']='single';  //single, daily, none
+// Exceptions config
+$config['exceptionNotify']       = filter_var($env('APP_EXCEPTION_NOTIFY', 'true'), FILTER_VALIDATE_BOOLEAN);
+$config['exceptionNotifyMethod'] = $env('APP_EXCEPTION_NOTIFY_METHOD', 'silent');
 
+// Logs config
+$config['logActive'] = filter_var($env('APP_LOG_ACTIVE', 'false'), FILTER_VALIDATE_BOOLEAN);
+$config['logMode']   = $env('APP_LOG_MODE', 'single'); // single, daily, none
 
-//database config
-$databaseConfig['broker']='MYSQL';
-$databaseConfig['host']='localhost';
-$databaseConfig['port']='3306';
-$databaseConfig['username']='root';
-$databaseConfig['password']='root';
-$databaseConfig['database']='gear_dev';
+// Database config
+$databaseConfig['broker']   = $env('DB_BROKER', 'MYSQL');
+$databaseConfig['host']     = $env('DB_HOST', '127.0.0.1');
+$databaseConfig['port']     = $env('DB_PORT', '3306');
+$databaseConfig['username'] = $env('DB_USERNAME', '');
+$databaseConfig['password'] = $env('DB_PASSWORD', '');
+$databaseConfig['database'] = $env('DB_DATABASE', 'gear_dev');

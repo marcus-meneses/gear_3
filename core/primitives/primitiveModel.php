@@ -4,11 +4,12 @@
 
 //write transparent ORM code
 
+#[AllowDynamicProperties]
 class Model 
 {
 	private $_name;
 	private $App;
-	private $dataset=['empty'];
+	private $dataset = [];
 	
 	private function __construct( $modelName , &$parentApp, $table )
 	{
@@ -44,10 +45,10 @@ class Model
 
 	public function greet()
 	{
-		echo "Model <b>" . $this->name . "</b> Online <br/>";
+		echo "Model <b>" . $this->_name . "</b> Online <br/>";
 	}
 	
-        protected function loadService( $serviceName )
+	protected function loadService( $serviceName )
 	{
 		$serviceClassName = ucfirst( $serviceName );
 		$fileForInclusion = SERVICES . '' . $serviceName . '.php';
@@ -57,7 +58,7 @@ class Model
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $this->_name . '.' .$serviceName, $this->App );
 		}
 		else {
-			$this->exceptionsService->raise( 'serviceNotFound' );
+			$this->App->exceptionsService->raise( 'serviceNotFound' );
 		}
 	}
 

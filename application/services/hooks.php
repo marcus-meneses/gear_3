@@ -1,68 +1,100 @@
 <?php
 
-class Hooks extends Service 
+class Hooks extends Service
 {
+    /**
+     * Registered listeners grouped by hook name and priority.
+     *
+     * @var array<string, array<int, list<callable>>>
+     */
+    private array $methodPile = [];
 
-    private $methodPile = array();
-
-	protected function afterDestruct()
-	{
-
-	}	
-
-	protected function afterConstruct() 
-	{
-         
+    protected function afterDestruct()
+    {
     }
 
-
-    public function addHook ($method, $hook) 
+    protected function afterConstruct()
     {
-        if ( !isset($this->methodPile[$hook] ) ) {
-            $this->methodPile[$hook]= array();
-        } else {
+    }
 
+    public function addHook(callable $method, string $hook, int $priority = 10): bool
+    {
+        if (!isset($this->methodPile[$hook])) {
+            $this->methodPile[$hook] = [];
         }
 
-        $key = array_search($method, $this->methodPile[$hook]);
-        if ($key !== false) {
-            $this->App->exceptionsService->raise( 'duplicateHook' );
-            return false;
+        foreach ($this->methodPile[$hook] as $listeners) {
+            if (in_array($method, $listeners, true)) {
+                if ($this->App && isset($this->App->exceptionsService)) {
+                    $this->App->exceptionsService->raise('duplicateHook');
+                }
+                return false;
+            }
         }
 
-        $items[0]=$method;
-        array_push($this->methodPile[$hook],$items[0]);
-       // print_r($this->methodPile);
+        $this->methodPile[$hook][$priority][] = $method;
+        ksort($this->methodPile[$hook], SORT_NUMERIC);
+
         return true;
     }
 
-    public function removeHook ($method, $hook) 
+    public function removeHook(callable $method, string $hook): bool
     {
-        if ( isset($this->methodPile[$hook] ) ) { 
-            $key = array_search($method, $this->methodPile[$hook]);
-                if ($key !== false) {
-                    unset($this->methodPile[$hook][$key]);
-                    return true;
-                }
-            return false;
-         } else {
+        if (!isset($this->methodPile[$hook])) {
             return false;
         }
+
+        foreach ($this->methodPile[$hook] as $priority => $listeners) {
+            $key = array_search($method, $listeners, true);
+            if ($key !== false) {
+                unset($this->methodPile[$hook][$priority][$key]);
+                $this->methodPile[$hook][$priority] = array_values($this->methodPile[$hook][$priority]);
+
+                if (empty($this->methodPile[$hook][$priority])) {
+                    unset($this->methodPile[$hook][$priority]);
+                }
+
+                if (empty($this->methodPile[$hook])) {
+                    unset($this->methodPile[$hook]);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
     }
-  
-    public function trigger($hook)
+
+    public function hasHook(string $hook): bool
     {
-        if ( !isset($this->methodPile[$hook] ) ) {
-            //$this->methodPile[$hook]= array();
-            //echo 'EMPTY HOOK!';
-        } else {
-            for ($i=0; $i< sizeof($this->methodPile[$hook]);$i++){
-                $callHook = $this->methodPile[$hook][$i];
-                //echo $callHook;
-                call_user_func($callHook);
+        return !empty($this->methodPile[$hook]);
+    }
+
+    public function trigger(string $hook, mixed ...$args): void
+    {
+        if (!isset($this->methodPile[$hook])) {
+            return;
+        }
+
+        foreach ($this->methodPile[$hook] as $listeners) {
+            foreach ($listeners as $callback) {
+                $callback(...$args);
             }
         }
     }
-        
 
+    public function filter(string $hook, mixed $value, mixed ...$args): mixed
+    {
+        if (!isset($this->methodPile[$hook])) {
+            return $value;
+        }
+
+        foreach ($this->methodPile[$hook] as $listeners) {
+            foreach ($listeners as $callback) {
+                $value = $callback($value, ...$args);
+            }
+        }
+
+        return $value;
+    }
 }

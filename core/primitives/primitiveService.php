@@ -1,8 +1,9 @@
 <?php
 
+#[AllowDynamicProperties]
 abstract class Service 
 {	
-	private $name;
+	protected $name;
 
 	public $App;
 	
@@ -41,7 +42,9 @@ abstract class Service
 			$this->{$serviceName.'Service'} = $serviceClassName::create( $this->name . '.' .$serviceName, $this->App );
 		}
 		else {
-			$this->exceptionsService->raise( 'serviceNotFound' );
+			if ( $this->App && isset( $this->App->exceptionsService ) ) {
+				$this->App->exceptionsService->raise( 'serviceNotFound' );
+			}
 		}
 	}
 	

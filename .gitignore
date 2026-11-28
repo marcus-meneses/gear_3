@@ -1,0 +1,6 @@
+.env
+vendor/
+.DS_Store
+core/logs/*.log
+public/files/temp/*
+!public/files/temp/empty

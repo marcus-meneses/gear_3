@@ -1,5 +1,6 @@
 <?php
 
+#[AllowDynamicProperties]
 class App 
 { 
 	
@@ -7,7 +8,7 @@ class App
 	
 	private $controller;
 	private $action;
-	public  $Data;
+	public  $Data = [];
 	
 	private $benchMarkMethod;
 	private $startTime;
@@ -25,7 +26,7 @@ class App
 		$this->loadExceptionService();
 		$this->loadHooksService();
 		
-		for ( $i = 0; $i < sizeOf( $autoload['plugins'] ); $i++ ) {
+		for ( $i = 0; $i < count( $autoload['plugins'] ); $i++ ) {
 			$this->loadPlugin( $autoload['plugins'][$i]);
 		}
 
@@ -38,6 +39,10 @@ class App
 		}
 
 		$this->afterConstruct();
+
+		if ( isset( $this->hooksService ) ) {
+			$this->hooksService->trigger( 'app.boot', $this );
+		}
 	}
 
 	function __destruct()
@@ -76,7 +81,13 @@ class App
 	
 	private function afterDestruct()
 	{	
-		ob_end_flush();
+		if ( isset( $this->hooksService ) ) {
+			$this->hooksService->trigger( 'app.shutdown', $this );
+		}
+
+		if ( ob_get_level() > 0 ) {
+			ob_end_flush();
+		}
 	}
 	
 	private function parseUrlData() 
@@ -85,8 +96,9 @@ class App
 		global $config;
 		global $authorization;
 			
-		$uri = rtrim( dirname( $_SERVER["SCRIPT_NAME"] ), '/' );
-		$uri = '/' . trim( str_replace( $uri, '', $_SERVER['REQUEST_URI'] ), '/' );
+		$scriptDir = rtrim( dirname( $_SERVER["SCRIPT_NAME"] ?? '' ), '/' );
+		$requestPath = parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH ) ?? '/';
+		$uri = '/' . trim( str_replace( $scriptDir, '', $requestPath ), '/' );
 		$uri = urldecode( $uri );
 		
 		$urlData = explode( "/", ltrim( $uri, "/" ) );
@@ -97,9 +109,9 @@ class App
 
 		
 		if ( isset( $urlData[0]) && ( $urlData[0] != '' ) ) {
-			if ( isset( $urlData[1] ) ){
+			if ( isset( $urlData[1] ) && $urlData[1] != '' ){
 				if ( isset( $urlData[2] ) ){
-					for ( $i = 2; $i < sizeof( $urlData ); $i++ ){
+					for ( $i = 2; $i < count( $urlData ); $i++ ){
 						$this->Data['URI'][$i-2] = $urlData[$i];
 					}
 				}
@@ -110,7 +122,7 @@ class App
 			}
 			else {
 				$this->action = $defaults['action'];
-				$this->data = [];
+				$this->Data['URI'] = [];
 			}
 
 			$this->controller = $urlData[0];
@@ -126,19 +138,15 @@ class App
 		$this->Data['POST']=$_POST;
 		$this->Data['COOKIE']=$_COOKIE;
 		$this->Data['FILES']=$_FILES;
+		$this->Data['METHOD']=$_SERVER['REQUEST_METHOD'] ?? 'GET';
 	 
 
 		if ( $config['authorization'] == true ) {
-
-				//echo $this->authorizationService->isUserAuthorized( $this->controller, $this->action );
-				
- 				//echo $this->authorizationService->getSessionID();
 			 	if ( $this->authorizationService->isUserAuthorized( $this->controller, $this->action ) == true ) {
-				 //LOG ACCESS HERE
-			 		//echo "authorization ok";
-
-				if ( $config['logActive'] == true) 	$this->logService->logData('Access to controller |'.$this->controller.'| method |'.$this->action.'| by IP xxx.xxx.xxx.xxx | Session data: {}');
-
+				if ( $config['logActive'] == true ) {
+					$clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+					$this->logService->logData('Access to controller |'.$this->controller.'| method |'.$this->action.'| by IP '.$clientIp);
+				}
 
 			 		return true;
 				} else {
@@ -230,8 +238,15 @@ class App
 			exit;
 		}
 		else {
-			 
-			$this->{$this->controller.'Controller'}->{$this->action}(); //$this->data
+			if ( isset( $this->hooksService ) ) {
+				$this->hooksService->trigger( 'app.before_dispatch', $this->controller, $this->action, $this->Data );
+			}
+
+			$this->{$this->controller.'Controller'}->{$this->action}( $this->Data );
+
+			if ( isset( $this->hooksService ) ) {
+				$this->hooksService->trigger( 'app.after_dispatch', $this->controller, $this->action, $this->Data );
+			}
 		}
 		
 	} // end of execute() method
@@ -375,7 +390,7 @@ class App
 		
 	public function getData()
 	{
-		return $this->data;
+		return $this->Data;
 	}
 	
 	public function greet()

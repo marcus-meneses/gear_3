@@ -2,49 +2,61 @@
 
 class Authentication extends Service
 {
-
-
-	protected function afterConstruct() 
-	{
-		$this->loadService( 'authorization' );
-        $this->loadService( 'dataAccess' );
-        $this->loadService( 'forms' );
-	}
-
-	protected function afterDestruct() 
-	{
-	 
-	}
-
-
-    public function authenticate($login, $password)
+    protected function afterConstruct()
     {
+        $this->loadService('authorization');
+        $this->loadService('dataAccess');
+        $this->loadService('sessions');
+    }
 
-        //this authentication mechanism does not deal with
-        //hashed passwords. If your application demans that
-        //user passwords are stored safely, you must provide
-        //another version of this method in order to do so
+    protected function afterDestruct()
+    {
+    }
 
-        $login = $this->formsService->sanitizeData($login);
-        $password = $this->formsService->sanitizeData($password);
+    public function hashPassword(string $password): string
+    {
+        return password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    public function authenticate(string $login, string $password): bool
+    {
+        $login = trim($login);
+
+        if ($login === '' || $password === '') {
+            return false;
+        }
 
         $this->dataAccessService->setDbTable('users');
-        $user = $this->dataAccessService->find('login', $login);
+        $users = $this->dataAccessService->find('id', 'login', $login);
 
-        if(($login=='') || ($password=='')) return 0;
-
-        if ($user[0]['password'] == $password) {
-            $this->authorizationService->setUserCredentials( $user[0]['id'],  $user[0]['class'] );
-            return 1;
-        } else {
-            return 0;
+        if (empty($users) || !isset($users[0]['password'])) {
+            return false;
         }
+
+        $user = $users[0];
+
+        if (!password_verify($password, $user['password'])) {
+            return false;
+        }
+
+        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+            $this->dataAccessService->update(
+                'id',
+                $user['id'],
+                ['password'],
+                [$this->hashPassword($password)]
+            );
+        }
+
+        $this->sessionsService->regenerate();
+        $this->authorizationService->setUserCredentials($user['id'], $user['class']);
+
+        return true;
     }
 
-
-    public function logout()
+    public function logout(): void
     {
-        $this->authorizationService->unsetUserCredentials(); 
+        $this->authorizationService->unsetUserCredentials();
+        $this->sessionsService->regenerate();
     }
-
 }

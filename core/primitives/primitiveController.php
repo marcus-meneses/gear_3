@@ -1,9 +1,10 @@
 <?php
 
+#[AllowDynamicProperties]
 class Controller 
 {
 	private $name;
-	private $jsCode;
+	private $jsCode = '';
 
 	public $App; 
 	public $Data;
@@ -19,12 +20,12 @@ class Controller
 		$this->Data = $dat;
 		
 		// load default services
-		for ( $i = 0; $i < sizeOf( $autoload['services'] ); $i++) {
+		for ( $i = 0; $i < count( $autoload['services'] ); $i++) {
 			$this->loadService( $autoload['services'][$i] );
 		}
 		
 		// load default models
-		for ( $i = 0; $i < sizeOf( $autoload['models'] ); $i++) {
+		for ( $i = 0; $i < count( $autoload['models'] ); $i++) {
 			$this->loadModel( $autoload['models'][$i] );
 		}
 /*

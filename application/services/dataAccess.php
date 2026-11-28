@@ -2,290 +2,237 @@
 
 class DataAccess extends Service
 {
+    private string $table = '';
+    private string $order = 'ASC';
+    private string|false $lastInsert = false;
 
-	private $table;
-	private $order = 'ASC';
-	private $lastInsert;
-	private $name;
-
-	protected function afterConstruct()
-	{
-		$this->loadDatabaseService();
-	}
-
-
-	protected function afterDestruct() 
-	{
-	 
-	}
-
-
-	public function setDbTable( $table )
-	{
-		$this->table = $table;
-	}
-	
-	public function getDbTable( $table )
-	{
-		return $this->table; 
-	}
-	
-	
-	
-    protected function loadDatabaseService()
-	{
-    	$serviceName = 'mysql';
-      	$serviceClassName = ucfirst( $serviceName );
-  
-      	$fileForInclusion = SERVICES . '' . $serviceName . '.php';
-      	if ( file_exists( $fileForInclusion ) ) 
-		{
-        	include_once( $fileForInclusion );
-        	$this->database = $serviceClassName::create( $this->name . '.' . $serviceName, $this->App );
-			
-		}
-      	else 
-		{
-        	$this->App->exceptionsService->raise( 'serviceNotFound' );
-      	}
+    protected function afterConstruct()
+    {
+        $this->loadDatabaseService();
     }
-	
-	public function orderUp()
-	{
-		$this->order = 'ASC';
-	}
-	
-	public function orderDown()
-	{
-		$this->order = 'DESC';
-	}
-	
-	public function find( $index = null, $key = null, $value = null, $fields = null )
-	{	
-		if ( $fields == null ) {
-			$fieldstring = "*";
-		}
-		else {
-			$fieldstring = implode( ",", $fields);
-		}
 
-		if ($key == null) {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " ORDER BY ".$index." " . $this->order;
-		}
-		else {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " WHERE `" . $key . "` = '" . $value . "' ORDER BY ".$index." " . $this->order;
-		}
-		
-		/*
-		$result = $this->database->query( $sql );
-		return $result->fetchAll();
-		*/
-		return $sql;
-	}
+    protected function afterDestruct()
+    {
+    }
 
+    private function sanitizeIdentifier(string $identifier): string
+    {
+        if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $identifier)) {
+            throw new InvalidArgumentException("Invalid SQL identifier: {$identifier}");
+        }
 
-	public function between( $index = null, $key = null, $value1 = null, $value2 = null, $fields = null )
-	{	
-		if ( $fields == null ) {
-			$fieldstring = "*";
-		}
-		else {
-			$fieldstring = implode( ",", $fields);
-		}
+        return '`' . $identifier . '`';
+    }
 
-		if ($key == null) {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " ORDER BY ".$index." " . $this->order;
-		}
-		else {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " WHERE `" . $key . "` >= '" . $value1 . "' AND `" . $key . "` <= '" . $value2 ."' ORDER BY ".$index." " . $this->order;
-		}
-		
-		/*
-		$result = $this->database->query( $sql );
-		return $result->fetchAll();
-		*/
-		return $sql;
-	}
+    private function buildFieldList(?array $fields): string
+    {
+        if ($fields === null || empty($fields)) {
+            return '*';
+        }
 
+        return implode(', ', array_map([$this, 'sanitizeIdentifier'], $fields));
+    }
 
-	public function contains( $index = null, $key = null, $value = null, $fields = null )
-	{	
-		if ( $fields == null ) {
-			$fieldstring = "*";
-		}
-		else {
-			$fieldstring = implode( ",", $fields);
-		}
+    private function buildOrderClause(?string $index): string
+    {
+        if ($index === null || $index === '') {
+            return '';
+        }
 
-		if ($key == null) {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " ORDER BY ".$index." " . $this->order;
-		}
-		else {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " WHERE `" . $key . "` LIKE '%" . $value . "%' ORDER BY ".$index." " . $this->order;
-		}
-		
-		/*
-		$result = $this->database->query( $sql );
-		return $result->fetchAll();
-		*/
-		return $sql;
-	}
+        return ' ORDER BY ' . $this->sanitizeIdentifier($index) . ' ' . $this->order;
+    }
 
-	public function starts( $index = null, $key = null, $value = null, $fields = null )
-	{	
-		if ( $fields == null ) {
-			$fieldstring = "*";
-		}
-		else {
-			$fieldstring = implode( ",", $fields);
-		}
+    public function setDbTable(string $table): void
+    {
+        $this->sanitizeIdentifier($table);
+        $this->table = $table;
+    }
 
-		if ($key == null) {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " ORDER BY ".$index." " . $this->order;
-		}
-		else {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " WHERE `" . $key . "` LIKE '" . $value . "%' ORDER BY ".$index." " . $this->order;
-		}
-		
-		/*
-		$result = $this->database->query( $sql );
-		return $result->fetchAll();
-		*/
-		return $sql;
-	}
+    public function getDbTable(): string
+    {
+        return $this->table;
+    }
 
+    protected function loadDatabaseService(): void
+    {
+        $serviceName = 'mysql';
+        $serviceClassName = ucfirst($serviceName);
 
-	public function ends( $index = null, $key = null, $value = null, $fields = null )
-	{	
-		if ( $fields == null ) {
-			$fieldstring = "*";
-		}
-		else {
-			$fieldstring = implode( ",", $fields);
-		}
+        $fileForInclusion = SERVICES . $serviceName . '.php';
+        if (file_exists($fileForInclusion)) {
+            include_once($fileForInclusion);
+            $this->database = $serviceClassName::create($this->name . '.' . $serviceName, $this->App);
+        } else {
+            if ($this->App && isset($this->App->exceptionsService)) {
+                $this->App->exceptionsService->raise('serviceNotFound');
+            }
+        }
+    }
 
-		if ($key == null) {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " ORDER BY ".$index." " . $this->order;
-		}
-		else {
-			$sql = "SELECT " . $fieldstring . " FROM " . $this->table . " WHERE `" . $key . "` LIKE '%" . $value . "' ORDER BY ".$index." " . $this->order;
-		}
-		
-		/*
-		$result = $this->database->query( $sql );
-		return $result->fetchAll();
-		*/
-		return $sql;
-	}
+    public function orderUp(): void
+    {
+        $this->order = 'ASC';
+    }
 
-	public function insertArr ($datum)
-	{
-		$i = 0;
-		foreach($datum as $key=>$value)
-		{
-			//$this->dataset[$key] =	$this->{$key};
-			$fields[$i] = $key;
-			$data[$i] = $value; 
-			$i++;
-		}
+    public function orderDown(): void
+    {
+        $this->order = 'DESC';
+    }
 
-		$fieldstring = "`" . implode( "`,`", $fields ) . "`";
-		$datastring = "'" . implode( "','", $data ) . "'";
-		$sql = "INSERT INTO " . $this->table . " (" . $fieldstring . ") VALUES (" . $datastring . ")";
-		//echo $sql;
+    public function find(?string $index = null, ?string $key = null, mixed $value = null, ?array $fields = null): array
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $fieldString = $this->buildFieldList($fields);
+        $orderClause = $this->buildOrderClause($index);
 
-		 /*
-		$result = $this->database->query( $sql );
-		$this->lastInsert =  $this->database->getLastInsert();
-	
-		return $this->lastInsert;
-		 */
-		
-		 return $sql;
+        if ($key === null) {
+            $sql = "SELECT {$fieldString} FROM {$table}{$orderClause}";
+            return $this->database->execute($sql)->fetchAll();
+        }
 
-	}
+        $col = $this->sanitizeIdentifier($key);
+        $sql = "SELECT {$fieldString} FROM {$table} WHERE {$col} = :value{$orderClause}";
 
-	public function insert( $fields, $data )
-	{
-		for ( $i = 0; $i < count( $data ); $i++ ) {
-			$data[$i] = htmlentities( $data[$i], ENT_QUOTES );
-		}
-		
-		$fieldstring = "`" . implode( "`,`", $fields ) . "`";
-		$datastring = "'" . implode( "','", $data ) . "'";
-		$sql = "INSERT INTO " . $this->table . " (" . $fieldstring . ") VALUES (" . $datastring . ")";
-	
-	/*
-		$result = $this->database->query( $sql );
-		$this->lastInsert =  $this->database->lastInsert;
-	
-		return $result;
-	*/
-		return $sql;
-	}
+        return $this->database->execute($sql, [':value' => $value])->fetchAll();
+    }
 
-	public function lastInsert() 
-	{
-		return $this->database->lastInsert;
-	}
+    public function between(?string $index = null, ?string $key = null, mixed $value1 = null, mixed $value2 = null, ?array $fields = null): array
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $fieldString = $this->buildFieldList($fields);
+        $orderClause = $this->buildOrderClause($index);
 
-	public function remove( $key, $value )
-	{	
-		$sql = "DELETE FROM " . $this->table . " WHERE `" . $key . "`='" . $value . "'";
-		/*
-		$result = $this->database->query( $sql );
-		return $result;
-		*/
-		return $sql;
-	}
-	
-	public function updateArr ($ikey, $ivalue, $datum)
-	{
-		$i = 0;
-		foreach($datum as $key=>$value)
-		{
-			//$this->dataset[$key] =	$this->{$key};
-			if ($key == $ikey) continue;
-			$fields[$i] = $key;
-			$data[$i] = $value; 
-			$i++;
-		}
+        if ($key === null) {
+            $sql = "SELECT {$fieldString} FROM {$table}{$orderClause}";
+            return $this->database->execute($sql)->fetchAll();
+        }
 
-		$setstring = "";	
-		
-		for ( $i = 0; $i < count( $fields ); $i++ ){
-			$setstring = $setstring . "`" . $fields[$i] . "`='" . htmlentities( $data[$i], ENT_QUOTES ) . "'";
-			if ( $i < count( $fields ) - 1 ) {
-				$setstring = $setstring . ",";
-			} 
-		}
+        $col = $this->sanitizeIdentifier($key);
+        $sql = "SELECT {$fieldString} FROM {$table} WHERE {$col} >= :value1 AND {$col} <= :value2{$orderClause}";
 
-		$sql =  "UPDATE " . $this->table . " SET " . $setstring . " WHERE `" . $ikey . "` = '" . $ivalue . "'";
-		/*
-		$result = $this->database->query( $sql );
-		return $result;
-		*/
-		return $sql;
+        return $this->database->execute($sql, [':value1' => $value1, ':value2' => $value2])->fetchAll();
+    }
 
-	}
+    public function contains(?string $index = null, ?string $key = null, mixed $value = null, ?array $fields = null): array
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $fieldString = $this->buildFieldList($fields);
+        $orderClause = $this->buildOrderClause($index);
 
-	public function update( $key, $value, $fields, $sdata )
-	{
-		$setstring = "";	
-		
-		for ( $i = 0; $i < count( $fields ); $i++ ){
-			$setstring = $setstring . "`" . $fields[$i] . "`='" . htmlentities( $sdata[$i], ENT_QUOTES ) . "'";
-			if ( $i < count( $fields ) - 1 ) {
-				$setstring = $setstring . ",";
-			} 
-		}
-		
-		$sql =  "UPDATE " . $this->table . " SET " . $setstring . " WHERE `" . $key . "` = '" . $value . "'";
-		/*
-		$result = $this->database->query( $sql );
-		return $result;
-		*/
-		return $sql;
-	}
+        if ($key === null) {
+            $sql = "SELECT {$fieldString} FROM {$table}{$orderClause}";
+            return $this->database->execute($sql)->fetchAll();
+        }
 
+        $col = $this->sanitizeIdentifier($key);
+        $sql = "SELECT {$fieldString} FROM {$table} WHERE {$col} LIKE :value{$orderClause}";
+
+        return $this->database->execute($sql, [':value' => '%' . $value . '%'])->fetchAll();
+    }
+
+    public function starts(?string $index = null, ?string $key = null, mixed $value = null, ?array $fields = null): array
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $fieldString = $this->buildFieldList($fields);
+        $orderClause = $this->buildOrderClause($index);
+
+        if ($key === null) {
+            $sql = "SELECT {$fieldString} FROM {$table}{$orderClause}";
+            return $this->database->execute($sql)->fetchAll();
+        }
+
+        $col = $this->sanitizeIdentifier($key);
+        $sql = "SELECT {$fieldString} FROM {$table} WHERE {$col} LIKE :value{$orderClause}";
+
+        return $this->database->execute($sql, [':value' => $value . '%'])->fetchAll();
+    }
+
+    public function ends(?string $index = null, ?string $key = null, mixed $value = null, ?array $fields = null): array
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $fieldString = $this->buildFieldList($fields);
+        $orderClause = $this->buildOrderClause($index);
+
+        if ($key === null) {
+            $sql = "SELECT {$fieldString} FROM {$table}{$orderClause}";
+            return $this->database->execute($sql)->fetchAll();
+        }
+
+        $col = $this->sanitizeIdentifier($key);
+        $sql = "SELECT {$fieldString} FROM {$table} WHERE {$col} LIKE :value{$orderClause}";
+
+        return $this->database->execute($sql, [':value' => '%' . $value])->fetchAll();
+    }
+
+    public function insertArr(array $datum): string|false
+    {
+        return $this->insert(array_keys($datum), array_values($datum));
+    }
+
+    public function insert(array $fields, array $data): string|false
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $sanitizedFields = array_map([$this, 'sanitizeIdentifier'], $fields);
+        $placeholders = implode(', ', array_fill(0, count($data), '?'));
+        $fieldString = implode(', ', $sanitizedFields);
+
+        $sql = "INSERT INTO {$table} ({$fieldString}) VALUES ({$placeholders})";
+        $this->database->execute($sql, array_values($data));
+        $this->lastInsert = $this->database->getLastInsert();
+
+        return $this->lastInsert;
+    }
+
+    public function lastInsert(): string|false
+    {
+        return $this->database->getLastInsert();
+    }
+
+    public function remove(string $key, mixed $value): int
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $col = $this->sanitizeIdentifier($key);
+
+        $sql = "DELETE FROM {$table} WHERE {$col} = :value";
+        $stmt = $this->database->execute($sql, [':value' => $value]);
+
+        return $stmt->rowCount();
+    }
+
+    public function updateArr(string $ikey, mixed $ivalue, array $datum): int
+    {
+        $fields = [];
+        $data = [];
+        foreach ($datum as $key => $value) {
+            if ($key === $ikey) {
+                continue;
+            }
+            $fields[] = $key;
+            $data[] = $value;
+        }
+
+        return $this->update($ikey, $ivalue, $fields, $data);
+    }
+
+    public function update(string $key, mixed $value, array $fields, array $sdata): int
+    {
+        $table = $this->sanitizeIdentifier($this->table);
+        $whereCol = $this->sanitizeIdentifier($key);
+
+        $setClauses = [];
+        $params = [];
+        foreach ($fields as $i => $field) {
+            $col = $this->sanitizeIdentifier($field);
+            $setClauses[] = "{$col} = ?";
+            $params[] = $sdata[$i] ?? null;
+        }
+
+        $params[] = $value;
+        $setString = implode(', ', $setClauses);
+
+        $sql = "UPDATE {$table} SET {$setString} WHERE {$whereCol} = ?";
+        $stmt = $this->database->execute($sql, $params);
+
+        return $stmt->rowCount();
+    }
 }

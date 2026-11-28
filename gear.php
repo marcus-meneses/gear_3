@@ -1,9 +1,17 @@
 <?php
 
-define( 'HTTP_SERVER', 	 ( !empty( $_SERVER['HTTPS'] )? 'https' : 'http' ) . '://' . $_SERVER['HTTP_HOST'] . '/' );
-define( 'RELATIVE_PATH', preg_replace( '/^' . preg_quote( $_SERVER['DOCUMENT_ROOT'], '/' ) . '/', '', __DIR__ ) . '/' );
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$httpHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? __DIR__;
+
+define( 'HTTP_SERVER', 	 $scheme . '://' . $httpHost . '/' );
+define( 'RELATIVE_PATH', preg_replace( '/^' . preg_quote( $documentRoot, '/' ) . '/', '', __DIR__ ) . '/' );
 define( 'ABSOLUTE_PATH', dirname( __FILE__ ) . '/' );
-define( 'HTTP_ADDRESS', 		(!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . RELATIVE_PATH );
+define( 'HTTP_ADDRESS', 		$scheme . '://' . $httpHost . RELATIVE_PATH );
+
+if ( file_exists( ABSOLUTE_PATH . 'vendor/autoload.php' ) ) {
+	require_once( ABSOLUTE_PATH . 'vendor/autoload.php' );
+}
 
 define( 'CORE', 	 	ABSOLUTE_PATH . 'core/' );
 define( 'INCLUDES', 	CORE . 'includes/' );
