@@ -22,14 +22,20 @@
                             <div class="meta"><i class="fas fa-code-branch"></i> Framework MVC Modular em PHP 8.1+</div>
                         </div>
 
+                        <?php $this->loadWidget('docs.conventions'); ?>
+                        <?php $this->loadWidget('docs.lifecycle'); ?>
                         <?php $this->loadWidget('docs.config'); ?>
                         <?php $this->loadWidget('docs.autoload'); ?>
                         <?php $this->loadWidget('docs.routes'); ?>
+                        <?php $this->loadWidget('docs.auth'); ?>
                         <?php $this->loadWidget('docs.modules'); ?>
                         <?php $this->loadWidget('docs.models'); ?>
                         <?php $this->loadWidget('docs.views'); ?>
                         <?php $this->loadWidget('docs.widgets'); ?>
                         <?php $this->loadWidget('docs.services'); ?>
+                        <?php $this->loadWidget('docs.core-services'); ?>
+                        <?php $this->loadWidget('docs.exceptions'); ?>
+                        <?php $this->loadWidget('docs.deploy'); ?>
                     </div>
                 </div>
                 <?php $this->loadWidget('docs.sidebar-menu'); ?>
