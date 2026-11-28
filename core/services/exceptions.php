@@ -2,43 +2,36 @@
 
 class Exceptions extends Service 
 {
-	public function raise ( $exceptionName ) 
+	public function raise( $exceptionName ) 
 	{
-
-		global $config;
+		$logActive = $this->App->configService->get( 'logActive', false );
 
 		try {
-			$exceptionName = $exceptionName.'Exception';
+			$exceptionName = $exceptionName . 'Exception';
 			$exceptionClassName = ucfirst( $exceptionName );
-			require_once( EXCEPTIONS . '' . $exceptionName . '.php' );
+			require_once( EXCEPTIONS . $exceptionName . '.php' );
 
-			//log exceptions here
-
-
-
-		    if ( $config['logActive'] == true) 	$this->App->logService->logData('Exception |'.$exceptionName.'| raised by the system.');
+			if ( $logActive == true && isset( $this->App->logService ) ) {
+				$this->App->logService->logData( 'Exception |' . $exceptionName . '| raised by the system.' );
+			}
 
 			throw new $exceptionClassName();
-		}catch( Exception $err) {
-			$err->handle();
+		} catch ( Exception $err ) {
+			if ( method_exists( $err, 'handle' ) ) {
+				$err->handle( $this->App->configService );
+			}
 
-			////print_r($err);
-
-			if ( $config['logActive'] == true) 	$this->App->logService->logData('Exception |'.$err->getMess().'| successfully caugth.');
-
+			if ( $logActive == true && isset( $this->App->logService ) ) {
+				$this->App->logService->logData( 'Exception |' . $err->getMess() . '| successfully caught.' );
+			}
 		}	
-		
 	}
-
 
 	protected function afterDestruct()
 	{
-		 
 	}
 
 	protected function afterConstruct()
 	{
-		 
 	}
-
 }

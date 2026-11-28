@@ -1,0 +1,15 @@
+{
+    "any": {
+        "home": {
+            "index": true
+        },
+        "docs": {
+            "index": true
+        }
+    },
+    "user_defined_class": {
+        "home": {
+            "authorized_only": true
+        }
+    }
+}

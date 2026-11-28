@@ -52,13 +52,9 @@ class View
 
 	public function loadTemplateComponent($templateSection) {
 
-		global $config;
-
-		if ($config['template']!=false) {
+		if ($this->App->configService->get('template') != false) {
 
 			$fileForInclusion = BACKENDTEMPLATES . $templateSection . '.php' ;
-
-			//echo $fileForInclusion;
 
 			if ( file_exists( $fileForInclusion ) )	{
 				require( $fileForInclusion );

@@ -24,11 +24,11 @@ A lightweight, modular MVC PHP framework with built-in services, lifecycle hooks
 
 - `index.php` / `gear.php` — Front controller and bootstrap
 - `core/primitives/` — Base `App`, `Controller`, `Model`, `View`, `Service`, `Plugin`, and `PrimitiveException` classes
-- `core/services/` — Built-in framework services (`authentication`, `authorization`, `dataAccess`, `email`, `exceptions`, `files`, `forms`, `hooks`, `log`, `mysql`, `requests`, `sessions`)
+- `core/services/` — Built-in framework services (`authentication`, `authorization`, `config`, `dataAccess`, `email`, `exceptions`, `files`, `forms`, `hooks`, `log`, `mysql`, `requests`, `sessions`)
 - `core/exceptions/` — Framework exception classes
-- `application/config/` — App configuration (`config.php`), autoloading (`autoload.php`), and route permissions (`routes.php`)
+- `application/autoload.json` & `application/routes.json` — Declarative autoloading and role-based route permissions (loaded by `configService`)
 - `application/modules/` — Application modules (`controller.php`, `models/`, `views/`, `widgets/`)
-- `application/services/` — Application-specific and third-party services (`cielo`, `ect`, `facebookOG`, `nfev4`, `pagseguro`, etc.)
+- `application/services/` — Application-specific and third-party services
 - `public/` — Static assets and themes
 
 ## Lifecycle Hooks

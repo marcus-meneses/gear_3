@@ -48,15 +48,14 @@ class Authorization extends Service
 
     public function isUserAuthorized( $controller, $action )
 	{
-    	global $authorization;
-
+     	$routes = $this->App->configService->getRoutes();
      	$userClass = $this->getUserClass();
 
-		if ( isset( $authorization['any'][$controller][$action] ) ) return true;
+		if ( isset( $routes['any'][$controller][$action] ) ) return true;
 
-		if($userClass==false) return false;
+		if ( $userClass == false ) return false;
 
-		if ( isset( $authorization[$userClass][$controller][$action] ) ) return true;
+		if ( isset( $routes[$userClass][$controller][$action] ) ) return true;
 	
 		return false;   	
     }

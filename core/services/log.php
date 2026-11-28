@@ -25,15 +25,13 @@ class Log extends Service
 
     public function logData($data)
     {
-        global $config;
+        $logMode = $this->App->configService->get('logMode', 'single');
  
-        if ($config['logMode']=='single') {
-            //single log. add to the heap;
+        if ($logMode == 'single') {
             $this->filesService->KR_log('gear.log', $data );
-        } else  if ($config['logMode']=='daily') {
+        } else if ($logMode == 'daily') {
             //open today's file and print to it;
         }
-
     }
 	
     

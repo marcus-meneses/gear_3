@@ -2,40 +2,37 @@
 
 class PrimitiveException extends Exception
 {
-
-
-	
 	function __construct() 
 	{
 		$this->message = "Default PrimitiveException Message";
 	}
 
-	public function getMess(){
+	public function getMess()
+	{
 		return $this->message;
 	}
 
-
-	public function handle()
+	public function handle( ?Config $configService = null )
 	{ 
-		global $config;
-		
-		if ( $config['exceptionNotify'] == true ) {
+		$notify = $configService ? $configService->get( 'exceptionNotify', false ) : false;
+		$method = $configService ? $configService->get( 'exceptionNotifyMethod', 'silent' ) : 'silent';
 
-			if ( $config['exceptionNotifyMethod'] == 'silent' ){
-				echo "<!-- ". $this->message . " -->";
+		if ( $notify == true ) {
+			if ( $method == 'silent' ) {
+				echo "<!-- " . $this->message . " -->";
 			}
-			else if ( $config['exceptionNotifyMethod'] == 'echo' ){
+			else if ( $method == 'echo' ) {
 				echo $this->message;
 			}
-			else if ( $config['exceptionNotifyMethod'] == 'alert' ){
-				echo '<script> alert("' . ( ( $this->message ) ) . '");</script>';
+			else if ( $method == 'alert' ) {
+				echo '<script> alert("' . $this->message . '");</script>';
 			} 
-			else if ($config['exceptionNotifyMethod'] == 'trace'){
+			else if ( $method == 'trace' ) {
 				echo $this->message;
 				debug_print_backtrace();
 			} 
 			else {
-				echo "<!-- ". $this->message . " -->";
+				echo "<!-- " . $this->message . " -->";
 			}
 		}	
 	}

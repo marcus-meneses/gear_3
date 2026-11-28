@@ -9,13 +9,13 @@ class Mysql extends Service
 
     protected function afterConstruct()
     {
-        global $databaseConfig;
+        $config = $this->App->configService;
 
-        $this->databaseCredentials['host']     = $databaseConfig['host'] ?? '127.0.0.1';
-        $this->databaseCredentials['port']     = $databaseConfig['port'] ?? '3306';
-        $this->databaseCredentials['username'] = $databaseConfig['username'] ?? '';
-        $this->databaseCredentials['password'] = $databaseConfig['password'] ?? '';
-        $this->databaseCredentials['database'] = $databaseConfig['database'] ?? '';
+        $this->databaseCredentials['host']     = $config->env('DB_HOST', '127.0.0.1');
+        $this->databaseCredentials['port']     = $config->env('DB_PORT', '3306');
+        $this->databaseCredentials['username'] = $config->env('DB_USERNAME', '');
+        $this->databaseCredentials['password'] = $config->env('DB_PASSWORD', '');
+        $this->databaseCredentials['database'] = $config->env('DB_DATABASE', 'gear_dev');
         $this->connect();
     }
 

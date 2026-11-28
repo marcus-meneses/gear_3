@@ -10,31 +10,32 @@ class App
 	private $action;
 	public  $Data = [];
 	
-	private $benchMarkMethod;
-	private $startTime;
-	private $endTime;
-	
-	function __construct( $applicationName )
+	function __construct( ?string $applicationName = null )
 	{
-		global $autoload;
-		global $config;
+		$this->loadConfigService();
 
-		$this->startTime = microtime( TRUE );	
-		$this->name = $applicationName;
-		$this->benchMarkMethod = $config['benchmarkMethod'];
+		$template = $this->configService->get( 'template', 'pretty' );
+		if ( !defined( 'THEMES' ) ) {
+			define( 'THEMES', HTTP_ADDRESS . 'public/themes/' . $template . '/' );
+		}
+		if ( !defined( 'BACKENDTHEMES' ) ) {
+			define( 'BACKENDTHEMES', ABSOLUTE_PATH . 'public/themes/' . $template . '/' );
+		}
+
+		$this->name = $applicationName ?? $this->configService->get( 'appname', 'Gear App' );
 
 		$this->loadExceptionService();
 		$this->loadHooksService();
 		
-		for ( $i = 0; $i < count( $autoload['plugins'] ); $i++ ) {
-			$this->loadPlugin( $autoload['plugins'][$i]);
+		foreach ( $this->configService->getAutoload( 'plugins' ) as $pluginName ) {
+			$this->loadPlugin( $pluginName );
 		}
 
-		if ( $config['authorization'] == true) {
+		if ( $this->configService->get( 'authorization' ) == true ) {
 			$this->loadAuthorizationService();
 		}
 
-		if ( $config['logActive'] == true) {
+		if ( $this->configService->get( 'logActive' ) == true ) {
 			$this->loadLogService();
 		}
 
@@ -48,28 +49,9 @@ class App
 	function __destruct()
 	{
 		$this->afterDestruct();
-		$this->endTime = microtime( TRUE );
-		
-		if( $this->benchMarkMethod != 'none' ) {
-			if ( $this->benchMarkMethod == 'alert') {
-				echo '<script> alert("' . ( ( $this->endTime - $this->startTime ) ) . ' seconds elapsed");</script>';
-				return 0;
-			}
-			else if ( $this->benchMarkMethod == 'echo' ) {
-				echo "Execution time : " . ( ( $this->endTime - $this->startTime ) );
-				return 0;
-			}
-			else if ( $this->benchMarkMethod == 'silent' ) {
-				echo "<!-- " . ( ( $this->endTime - $this->startTime ) ) . " seconds -->";
-				return 0;
-			}
-			else {
-				return ( ( $this->endTime - $this->startTime ) );
-			}
-		}	
 	}
 	
-	public static function create( $applicationName ) 
+	public static function create( ?string $applicationName = null ) 
 	{
 		return new static( $applicationName );
 	}
@@ -92,10 +74,6 @@ class App
 	
 	private function parseUrlData() 
 	{	
-		
-		global $config;
-		global $authorization;
-			
 		$scriptDir = rtrim( dirname( $_SERVER["SCRIPT_NAME"] ?? '' ), '/' );
 		$requestPath = parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH ) ?? '/';
 		$uri = '/' . trim( str_replace( $scriptDir, '', $requestPath ), '/' );
@@ -103,9 +81,10 @@ class App
 		
 		$urlData = explode( "/", ltrim( $uri, "/" ) );
 
-		$defaddr = explode ("/", $config['defaultRoute']);
-		$defaults['controller']=$defaddr[0];
-		$defaults['action']=$defaddr[1];
+		$defaultRoute = $this->configService->get( 'defaultRoute', 'home/index' );
+		$defaddr = explode( "/", $defaultRoute );
+		$defaults['controller'] = $defaddr[0];
+		$defaults['action'] = $defaddr[1];
 
 		
 		if ( isset( $urlData[0]) && ( $urlData[0] != '' ) ) {
@@ -141,35 +120,29 @@ class App
 		$this->Data['METHOD']=$_SERVER['REQUEST_METHOD'] ?? 'GET';
 	 
 
-		if ( $config['authorization'] == true ) {
+		if ( $this->configService->get( 'authorization' ) == true ) {
 			 	if ( $this->authorizationService->isUserAuthorized( $this->controller, $this->action ) == true ) {
-				if ( $config['logActive'] == true ) {
+				if ( $this->configService->get( 'logActive' ) == true ) {
 					$clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 					$this->logService->logData('Access to controller |'.$this->controller.'| method |'.$this->action.'| by IP '.$clientIp);
 				}
 
 			 		return true;
 				} else {
-					
-					 if($config['authorizationHandle']=='exception') 
+					$authHandle = $this->configService->get( 'authorizationHandle', 'exception' );
+					 if($authHandle == 'exception') 
 					 {
 						$this->exceptionsService->raise( 'accessUnauthorized' );
 						return false;		 
-					} else  if($config['authorizationHandle']=='redirect')
+					} else  if($authHandle == 'redirect')
 					{
+					  if ( $this->configService->get( 'logActive' ) == true ) 	$this->logService->logData('Redirected to '.HTTP_ADDRESS.$defaultRoute.' due to wrong credentials accessing controller |'.$this->controller.'| action |'.$this->action.'|');
 
-					  //log unauthorized redirect here
-
-					  if ( $config['logActive'] == true) 	$this->logService->logData('Redirected to '.HTTP_ADDRESS.$config['defaultRoute'].' due to wrong credentials accessing controller |'.$this->controller.'| action |'.$this->action.'|');
-
-					//change this to defaultRoute in config file!
-					   $this->rRedirect(HTTP_ADDRESS.$config['defaultRoute']);
+					   $this->rRedirect(HTTP_ADDRESS.$defaultRoute);
 					} else 
 					{
-
 						$this->exceptionsService->raise( 'authorizationUndefined' );
 						return false;
-
 					}
 				}
 		}
@@ -269,6 +242,21 @@ class App
 		
 	}
 	
+	private function loadConfigService()
+	{
+		$serviceName = 'config';
+		$serviceClassName = ucfirst( $serviceName );
+		$fileForInclusion = Service::resolveFile( $serviceName, true );
+
+		if ( $fileForInclusion !== null ) {
+			include_once( $fileForInclusion );
+			$this->{$serviceName.'Service'} = $serviceClassName::create( $serviceName, $this );
+		}
+		else {
+			throw new RuntimeException("Config Service not found");
+		}
+	}
+
 	private function loadExceptionService()
 	{
 		$serviceName = 'exceptions';

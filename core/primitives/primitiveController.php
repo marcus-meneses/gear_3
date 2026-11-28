@@ -11,37 +11,25 @@ class Controller
 	
 	private function __construct( $controllerName, &$parentApp, $dat  )
 	{
-		global $autoload;
-		global $config;
-
-	 	
 		$this->name = $controllerName;
 		$this->App = &$parentApp;
 		$this->Data = $dat;
 		
 		// load default services
-		for ( $i = 0; $i < count( $autoload['services'] ); $i++) {
-			$this->loadService( $autoload['services'][$i] );
+		foreach ( $this->App->configService->getAutoload( 'services' ) as $serviceName ) {
+			$this->loadService( $serviceName );
 		}
 		
 		// load default models
-		for ( $i = 0; $i < count( $autoload['models'] ); $i++) {
-			$this->loadModel( $autoload['models'][$i] );
+		foreach ( $this->App->configService->getAutoload( 'models' ) as $modelName ) {
+			$this->loadModel( $modelName );
 		}
-/*
-		if ( $config['template']!=false ) {
-			
-			define( 'TEMPLATE',  	TEMPLATES .$config['template'].'/templates/' );
-
-		}
-*/ 		
+		
 		$this->afterConstruct();
 	}
 	
 	public function __destruct()
 	{
-		global $config;
-	
 		$this->afterDestruct();
 	}
 
