@@ -1,6 +1,0 @@
-<section id="widgets-section" class="doc-section">
-    <h2 class="section-title">Widgets</h2>
-    <div class="section-block">
-        <p>Widgets são blocos reutilizáveis de HTML/PHP salvos com extensão <code>.wid</code> em <code>application/modules/&lt;modulo&gt;/widgets/</code> e incluídos via <code>$this-&gt;loadWidget('modulo.widget')</code>.</p>
-    </div>
-</section>

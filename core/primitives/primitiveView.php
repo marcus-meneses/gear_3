@@ -1,160 +1,105 @@
 <?php
 
 #[AllowDynamicProperties]
-class View  
-{	
-	private $name;
-	public $App;
-	public $Data;
-	
-	private function __construct( $viewName, &$parentApp, $dat )
-	{
-		$this->name = $viewName;
- 		$this->App = &$parentApp;
-		$this->Data = $dat;
- 
+class View
+{
+    private $name;
+    public $App;
+    public $Data;
 
-		$this->afterConstruct();
-		$this->render();
-	}
-	
-	public function __destruct() 
-	{	
-		$this->afterDestruct();
-	}
+    private function __construct($viewName, &$parentApp, $dat)
+    {
+        $this->name = $viewName;
+        $this->App  = &$parentApp;
+        $this->Data = $dat;
 
-	public static function create( $viewName, $appReference, $dat )
-	{
-		return new static( $viewName, $appReference, $dat  );
-	}
-	
-	public function afterConstruct()
-	{
-		
-	}
-	
-	public function afterDestruct()
-	{
-		
-	}
-	
-	public function render()
-	{
-	
-	}
+        $this->afterConstruct();
+        $this->render();
+    }
 
+    public function __destruct()
+    {
+        $this->afterDestruct();
+    }
 
-	public function greet()
-	{
-		echo "View <b>" . $this->name . "</b> Online <br/>";
-	}
+    public static function create($viewName, $appReference, $dat)
+    {
+        return new static($viewName, $appReference, $dat);
+    }
 
+    public function afterConstruct()
+    {
+    }
 
-	public function loadTemplateComponent($templateSection) {
+    public function afterDestruct()
+    {
+    }
 
-		if ($this->App->configService->get('template') != false) {
+    public function render()
+    {
+    }
 
-			$fileForInclusion = BACKENDTEMPLATES . $templateSection . '.php' ;
+    public function greet()
+    {
+        echo "View <b>" . $this->e($this->name) . "</b> Online <br/>";
+    }
 
-			if ( file_exists( $fileForInclusion ) )	{
-				require( $fileForInclusion );
-			} else 	{
-				$this->App->exceptionsService->raise( 'templateComponentNotFound' );
-			}
-		} else 	{
-				$this->App->exceptionsService->raise( 'templateComponentInvalid' );
-		}
+    public function e(mixed $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
 
+    public function loadTemplateComponent(string $templateSection, array $props = []): void
+    {
+        if ($this->App->configService->get('template') != false) {
+            $fileForInclusion = BACKENDTEMPLATES . $templateSection . '.php';
 
-	}
+            if (file_exists($fileForInclusion)) {
+                $this->includeIsolated($fileForInclusion, $props);
+            } else {
+                $this->App->exceptionsService->raise('templateComponentNotFound');
+            }
+        } else {
+            $this->App->exceptionsService->raise('templateComponentInvalid');
+        }
+    }
 
-/*
-	public function loadCss( $cssname )
-	{
-		global $config;
-		echo '<link rel="stylesheet" type="text/css" href="' . THEMES . '/css/' . $cssname . '.css" />';
-	}
+    public function loadWidget(string $widgetName, array $props = []): void
+    {
+        $fileForInclusion = $this->resolveWidgetFile($widgetName);
 
-	public function loadJs( $jsname )
-	{
-		global $config;
-		echo '<script type="text/javascript" src="' . THEMES . '/js/' . $jsname . '.js"></script>';
-	}
-	
-	public function loadImg( $imgname, $class = null, $style = null )
-	{
-		global $config;
+        if ($fileForInclusion !== null) {
+            $this->includeIsolated($fileForInclusion, $props);
+        } else {
+            $this->App->exceptionsService->raise('widgetNotFound');
+        }
+    }
 
-		$instyle = $style;
-		if ( $class == null ) {
-			echo '<img src="' . FRONT .$config['template']. '/img/' . $imgname . '" style="'.$instyle.'"/>';
-		}
-		else {
-			echo '<img class="' . $class . '" src="' . FRONT .$config['template']. '/img/' . $imgname . '" style="'.$instyle.'" />';
-		}
-	}
+    public function renderWidget(string $widgetName, array $props = []): string
+    {
+        ob_start();
+        $this->loadWidget($widgetName, $props);
+        return (string) ob_get_clean();
+    }
 
+    private function resolveWidgetFile(string $widgetName): ?string
+    {
+        if (str_contains($widgetName, '.')) {
+            $pieces = explode('.', $widgetName, 2);
+            $file = MODULES . $pieces[0] . '/widgets/' . $pieces[1] . '.php';
+        } else {
+            $file = BACKENDTEMPLATES . 'widgets/' . $widgetName . '.php';
+        }
 
-	public function loadPublicImg( $imgname, $class = null, $style = null )
-	{
-		 
-		$instyle = $style;
-		if ( $class == null ) {
-			echo '<img src="' . PUBLIC_FILES . $imgname . '" style="'.$instyle.'"/>';
-		}
-		else {
-			echo '<img class="' . $class . '" src="' . PUBLIC_FILES  . $imgname . '" style="'.$instyle.'" />';
-		}
-	}
+        return file_exists($file) ? $file : null;
+    }
 
+    private function includeIsolated(string $fileForInclusion, array $props = []): void
+    {
+        if (!empty($props)) {
+            extract($props, EXTR_SKIP);
+        }
 
-	public function publicFile( $imgname )
-	{
- 
-			echo   PUBLIC_FILES . $imgname;
-	 
-	}
-
-
-	public function imgFile( $imgname )
-	{
-
-		global $config;
- 
-			echo FRONT .$config['template']. '/img/' . $imgname;
-	}
-
-
-
-		
-	public function loadFont( $fontname )
-	{
-		global $config;
-		echo '<link rel="stylesheet" type="text/css" href="' . FRONT .$config['template']. '/fonts/' . $fontname . '-font.css" />';
-	}
- 
-*/
-	
-	public function loadWidget( $widgetName )
-	{
-		 $pieces = explode(".", $widgetName);
-
-			//$fileForInclusion = WIDGETS  . $widgetName . '.wid' ;
-			$fileForInclusion =  MODULES . $pieces[0].'/widgets/'.$pieces[1] . '.wid' ;
-
-			//echo $fileForInclusion;
-
-			if ( file_exists( $fileForInclusion ) )	{
-				require( $fileForInclusion );
-			} else 	{
-
-				$this->App->exceptionsService->raise( 'widgetNotFound' );
-
-			}
-
-
-	}
-
-
-
+        require($fileForInclusion);
+    }
 }

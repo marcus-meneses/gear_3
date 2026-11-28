@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
 
-  <title><?php echo htmlspecialchars($this->App->configService->get('appname', 'Gear App'), ENT_QUOTES, 'UTF-8'); ?></title>
+  <title><?php echo $this->e($this->App->configService->get('appname', 'Gear App')); ?></title>
 
   <link rel="stylesheet" href="<?php echo $this->App->theme_url('fonts/opensans.css'); ?>" type="text/css">
   <script defer src="<?php echo $this->App->theme_url('fontawesome/js/all.js'); ?>"></script>
